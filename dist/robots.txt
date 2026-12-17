@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Sitemap: https://propertyinvestorspodcast.com/sitemap.xml
+Sitemap: https://propertyinvestorspodcast.com/video-sitemap.xml
