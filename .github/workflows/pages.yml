@@ -1,0 +1,48 @@
+name: Refresh video hub and deploy Pages
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '27 */6 * * *'
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: property-pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.release.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/configure-pages@v5
+      - uses: actions/cache/restore@v4
+        if: github.event_name == 'schedule'
+        with:
+          path: content/videos.json
+          key: videos-${{ github.sha }}-${{ github.run_id }}
+          restore-keys: videos-${{ github.sha }}-
+      - name: Refresh YouTube feeds
+        if: github.event_name != 'push'
+        run: python3 feeds.py
+      - run: python3 build.py && python3 check.py
+      - name: Suggest episodes for editorial review
+        run: python3 review.py >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/cache/save@v4
+        with:
+          path: content/videos.json
+          key: videos-${{ github.sha }}-${{ github.run_id }}
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+      - id: release
+        uses: actions/deploy-pages@v4
